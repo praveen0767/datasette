@@ -1,0 +1,13 @@
+{
+  "databases": {
+    "retail": {
+      "tables": {
+        "store_kpis": {
+          "allow": {
+            "role": ["manager", "staff"]
+          }
+        }
+      }
+    }
+  }
+}
