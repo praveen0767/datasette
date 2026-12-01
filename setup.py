@@ -85,7 +85,7 @@ setup(
             "pytest-asyncio>=0.17",
             "beautifulsoup4>=4.8.1",
             "black==24.4.2",
-            "blacken-docs==1.12.1",
+            "blacken-docs==1.20.0",
             "pytest-timeout>=1.4.2",
             "trustme>=0.7",
             "cogapp>=3.3.0",
