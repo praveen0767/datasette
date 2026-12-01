@@ -73,7 +73,7 @@ setup(
     setup_requires=["pytest-runner"],
     extras_require={
         "docs": [
-            "furo==2024.8.6",
+            "furo==2025.12.19",
             "sphinx-autobuild",
             "codespell",
             "blacken-docs",
