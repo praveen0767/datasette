@@ -1,0 +1,14 @@
+{
+  "anonymous": {
+    "courses": 200,
+    "store_kpis": 403
+  },
+  "staff": {
+    "courses": 200,
+    "store_kpis": 403
+  },
+  "manager": {
+    "courses": 200,
+    "store_kpis": 200
+  }
+}
