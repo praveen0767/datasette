@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datasette Recommendation Engine</title>
+  <link rel="stylesheet" href="{{ urls.path('/recommender-assets/explorer.css') }}">
+  <script defer src="{{ urls.path('/recommender-assets/explorer.js') }}"></script>
+</head>
+<body data-base="{{ urls.instance() }}">
+  <a class="skip" href="#main">Skip to dashboard</a>
+  <header class="brandbar"><div class="wrap bar-inner">
+    <a class="brand" href="{{ urls.instance() }}"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>Datasette</a>
+    <div class="bar-actions"><span class="version">Datasette 0.65.6</span><a id="db-link" hidden>Inspect database</a></div>
+  </div></header>
+  <main class="wrap" id="main">
+    <div class="page-heading">
+      <div><h1>Datasette Recommendation Engine</h1>
+        <p class="context" id="context" hidden><strong id="dataset-name"></strong><span id="header-method"></span><span>Snapshot <code id="snapshot-version"></code></span></p>
+      </div>
+      <div class="snapshot-picker" id="picker" hidden><label for="snapshot">Dataset snapshot</label>
+        <select id="snapshot" hidden></select><strong id="single-name" hidden></strong>
+      </div>
+    </div>
+    <p id="app-status" class="notice" role="status">Finding recommendation snapshots…</p>
+    <p id="rebuild" class="notice" hidden>Mount a published replay snapshot to inspect recommendations and evaluation results.</p>
+    <noscript>This dashboard needs JavaScript to read the local Datasette endpoints.</noscript>
+    <div id="workspace" hidden>
+      <section class="metrics" aria-label="Serving snapshot summary">
+        <div><span>Active users</span><strong id="active-users"></strong><small>Users with training history</small></div>
+        <div><span>Candidate items</span><strong id="candidate-items"></strong><small>Distinct items in training</small></div>
+        <div><span>Ratings used for training</span><strong id="rating-count"></strong><small>Events in the full-data model</small></div>
+        <div class="method-card"><span>Selected method</span><strong id="serving-method"></strong><small>Method used to serve this snapshot</small></div>
+      </section>
+      <div class="tabs" role="tablist" aria-label="Dashboard views">
+        <button id="rec-tab" role="tab" aria-selected="true" aria-controls="rec-panel"><i class="list-icon" aria-hidden="true"></i>Recommendations</button>
+        <button id="replay-tab" role="tab" aria-selected="false" aria-controls="replay-panel" tabindex="-1"><i class="chart-icon" aria-hidden="true"></i>Historical replay</button>
+      </div>
+      <section id="rec-panel" role="tabpanel" aria-labelledby="rec-tab">
+        <div class="rec-layout"><div class="column">
+          <section class="card lookup"><h2>User lookup</h2>
+            <form id="user-form" novalidate><label for="user-id">User ID</label><div class="controls">
+              <input id="user-id" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" aria-describedby="lookup-status">
+              <button class="primary" type="submit">Load user</button>
+              <button id="example-user" type="button">Example user</button>
+            </div></form>
+            <p id="lookup-status" class="inline-status" role="status"></p>
+          </section>
+          <section class="card results"><div class="card-heading">
+            <div><h2>Ranked recommendations</h2><p class="context"><strong id="result-heading">Recommendations</strong><span id="profile" hidden><b id="past"></b> previous ratings · <b id="positive"></b> positive</span></p></div>
+            <a id="rows-link" hidden>Inspect rows</a></div>
+            <table id="recommendation-table" hidden><thead><tr><th scope="col">Rank</th><th scope="col">Recommended item</th><th scope="col">Support</th><th scope="col">Recommendation reason</th></tr></thead><tbody id="recommendation-rows"></tbody></table>
+            <p class="placeholder" id="rows-empty">Load a user to view ranked items.</p>
+          </section>
+        </div><aside class="column rail">
+          <section class="card evidence" aria-labelledby="evidence-heading"><div class="card-heading"><h2 id="evidence-heading" tabindex="-1">Recommendation evidence</h2></div>
+            <p class="placeholder" id="evidence-empty">Select a recommendation to inspect its evidence.</p>
+            <div id="evidence" hidden aria-live="polite">
+              <div class="focus-item"><span id="ev-rank"></span><h3 id="ev-item"></h3><small id="ev-item-id"></small></div>
+              <dl class="facts">
+                <div><dt>Selected user</dt><dd id="ev-user"></dd></div>
+                <div><dt>Supporting item</dt><dd id="ev-contributor"></dd></div>
+                <div><dt id="support-label">Support count</dt><dd id="ev-support"></dd></div>
+                <div><dt>Method used</dt><dd id="ev-method"></dd></div>
+                <div><dt>Training cutoff</dt><dd id="ev-cutoff"></dd></div>
+              </dl><a class="panel-link" id="ev-link">Inspect JSON row</a>
+            </div>
+          </section>
+          <section class="card trace"><div class="card-heading"><h2>How the system answered</h2></div>
+            <p id="trace-empty" class="placeholder">Load a user to view the request trace.</p>
+            <dl class="facts" id="trace" hidden>
+              <div><dt>Input user ID</dt><dd id="trace-user"></dd></div>
+              <div><dt>Dataset snapshot</dt><dd id="trace-snapshot"></dd></div>
+              <div><dt>Model selected</dt><dd id="trace-model"></dd></div>
+              <div><dt>Candidates considered</dt><dd id="trace-candidates"></dd></div>
+              <div><dt>Seen items removed</dt><dd id="trace-seen"></dd></div>
+              <div><dt>Training cutoff</dt><dd id="cutoff"></dd></div>
+              <div><dt title="Sum of Datasette query_ms for the profile and ranking requests">Query time</dt><dd id="trace-query"></dd></div>
+              <div><dt title="Elapsed time from starting the lookup to preparing the displayed result">Response time</dt><dd id="trace-response"></dd></div>
+              <div><dt>Result source</dt><dd id="trace-source"></dd></div>
+            </dl>
+          </section>
+        </aside></div>
+      </section>
+      <section id="replay-panel" role="tabpanel" aria-labelledby="replay-tab" hidden>
+        <section class="card replay-card"><div class="card-heading"><h2>Chronological replay</h2><a id="scores-link">Inspect scores</a></div>
+          <p class="definition">Hit@10 means that at least one recommended item appeared among the user’s later positive ratings.</p>
+          <table class="replay-table"><thead><tr><th>Window</th><th>Training period</th><th>Validation period</th><th>Test period</th><th>Method selected</th><th>Popularity hits<br>(test)</th><th>Item neighbors hits<br>(test)</th><th>Selected result<br>(test)</th><th>Difference<br>(pp)</th></tr></thead><tbody id="window-rows"></tbody></table>
+          <p class="definition foot">Periods include the start and exclude the next boundary. Test rankings use all history before the test period. The difference compares the selected method with the other method on test.</p>
+          <p id="replay-note" class="notice" hidden></p>
+        </section>
+        <div class="replay-grid"><section class="card" id="window-detail" aria-live="polite" hidden>
+          <div class="card-heading"><h2 id="window-heading"></h2><a id="window-link">Inspect window</a></div>
+          <p id="window-status"></p><div id="periods" class="periods"></div>
+        </section>
+        <section class="card"><div class="card-heading"><h2>Test Hit@10 by window</h2></div><div id="window-chart"></div></section></div>
+      </section>
+      <nav class="inspection card" aria-label="Datasette inspection links"><h2>Inspect in Datasette</h2><div>
+        <a id="inspect-recs">Recommendations</a><a id="inspect-scores">Replay scores</a><a id="inspect-model">Model metadata</a><a id="inspect-labels">Item labels</a><a id="user-json" hidden>Current user JSON</a><a id="selected-json" hidden>Selected recommendation JSON</a>
+      </div></nav>
+    </div>
+  </main>
+</body>
+</html>
